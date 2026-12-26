@@ -4,14 +4,14 @@ sys.setrecursionlimit(10000)
 def solve_one(U, masks):
     full = (1 << U) - 1
     # dedupe, drop empty and dominated masks
-    masks = list({m for m in masks if m})
+    masks = sorted({m for m in masks if m})
     if not masks:
         return -1 if U else 0
     union = 0
     for m in masks: union |= m
     if union != full:
         return -1
-    masks.sort(key=lambda m: -bin(m).count('1'))
+    masks.sort(key=lambda m: (-bin(m).count('1'), m))
     keep = []
     for m in masks:
         if any(m | k == k for k in keep):
@@ -21,7 +21,7 @@ def solve_one(U, masks):
     # greedy upper bound
     covered, ub = 0, 0
     while covered != full:
-        best = max(masks, key=lambda m: bin(m & ~covered).count('1'))
+        best = max(masks, key=lambda m: (bin(m & ~covered).count('1'), -m))
         covered |= best; ub += 1
     # element -> masks covering it
     by_elem = [[] for _ in range(U)]
@@ -35,7 +35,7 @@ def solve_one(U, masks):
     maxcov = max(bin(m).count('1') for m in masks)
     # order masks in by_elem by coverage desc
     for lst in by_elem:
-        lst.sort(key=lambda m: -bin(m).count('1'))
+        lst.sort(key=lambda m: (-bin(m).count('1'), m))
     seen = {}
     def dfs(covered, depth):
         if covered == full:
@@ -67,7 +67,7 @@ def solve_one(U, masks):
 
 def main():
     inp = '/input'
-    files = [f for f in os.listdir(inp) if f.endswith('.in')] or os.listdir(inp)
+    files = sorted(f for f in os.listdir(inp) if f.endswith('.in')) or sorted(os.listdir(inp))
     name = files[0]
     data = open(os.path.join(inp, name), 'rb').read().split()
     it = iter(data)
